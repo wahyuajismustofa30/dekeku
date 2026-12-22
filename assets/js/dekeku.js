@@ -51,12 +51,14 @@ async function init() {
   } else {
     console.log("Memuat dekeku dari server");
     _dekeku.repo = await initConfig();
-    const { isDev, urlApi } = getEnvironment();
-    _dekeku.devMode = isDev;
-    _dekeku.urlApi = urlApi;
-    _dekeku.daftarJson = _dekeku.daftarJson || [];
-    _dekeku.prosesJs = 0;
   }
+
+  // Nilai lingkungan selalu ditentukan dari hostname saat ini, bukan dari cache.
+  const { isDev, urlApi } = getEnvironment();
+  _dekeku.devMode = isDev;
+  _dekeku.urlApi = urlApi;
+  _dekeku.daftarJson = Array.isArray(_dekeku.daftarJson) ? _dekeku.daftarJson : [];
+  _dekeku.prosesJs = Number.isFinite(_dekeku.prosesJs) ? _dekeku.prosesJs : 0;
     
   for (const [key, fn] of Object.entries(dekekuFunction)) {
     if (typeof fn === "function") {
@@ -73,18 +75,21 @@ async function init() {
 
 // ========== Selesai ==========
 function selesai() {
+  const finalize = () => {
+    _dekeku.prosesJs = 0;
+    _dekeku.proxy.saveDekeku.value = true;
+    hideLoader();
+  };
+
   waitForCondition(
     () => _dekeku.prosesJs === 0,
-    () => 
-      hideLoader(),
-    _dekeku.proxy.saveDekeku.value = true,
+    finalize,
     {
       interval: 100,
       timeout: 5000,
       onTimeout: () => {
-        _dekeku.prosesJs = 0;
         console.warn("hideLoader() dijalankan paksa karena proses terlalu lama.");
-        hideLoader();
+        finalize();
       }
     }
   );

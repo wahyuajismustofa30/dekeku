@@ -192,8 +192,11 @@ export function getDekeku () {
   return getJsonFromSession("_dekeku");
 }
 export function saveDekeku () {
-  _dekeku.prosesJs = 0;
-  return saveJsonToSession("_dekeku",_dekeku);
+  const state = window._dekeku;
+  if (!state) return false;
+
+  state.prosesJs = 0;
+  return saveJsonToSession("_dekeku", state);
 }
 export function pushUniqueObj(arr, key, ...items) {
   for (const item of items) {
